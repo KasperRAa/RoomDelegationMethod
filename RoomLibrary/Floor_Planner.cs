@@ -1,0 +1,517 @@
+﻿using RoomLibrary.Enums;
+using RoomLibrary.InternalOnly;
+using RoomLibrary.Segmenters;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace RoomLibrary
+{
+    public partial class Floor<Blueprint, Placement, Building, PlacementFactory>
+        where Blueprint : RoomBlueprint
+        where Placement : RoomPlacement<Blueprint>
+        where Building : Floor<Blueprint, Placement, Building, PlacementFactory>
+        where PlacementFactory : IPlacementFactory<Blueprint, Placement>, new()
+    {
+
+        private Segmenter _segmenter;
+
+        private WallType[,] _verticalWalls;
+        private WallType[,] _horizontalWalls;
+
+        private Queue<Rectangle> _freeSpaces = new();
+        private HashSet<Rectangle> _emptySpaces = new();
+
+        private Queue<Blueprint> _requiredBlueprints = new();
+        private List<PriorityBlueprint<Blueprint>> _prioritisedBlueprints = new();
+        private List<Blueprint> _standardBlueprints = new() { };
+
+        private Dictionary<Point, Placement> _placedRooms = new();
+
+        private HashSet<Point> _freePoints = new();
+
+        private PlacementFactory _factory = new();
+
+        private List<Placement> GetLegalRoomPlacements(Rectangle freeSpace)
+        {
+            List<Placement> legalPlacements = new();
+
+            //Try to get the next required room
+            if (_requiredBlueprints.Count > 0)
+            {
+                var blueprint = _requiredBlueprints.Dequeue();
+
+                TryBlueprint(freeSpace, blueprint, legalPlacements);
+
+                if (legalPlacements.Count > 0) return legalPlacements;
+                else _requiredBlueprints.Enqueue(blueprint);
+            }
+
+            //Try to get a prioritised room
+            if (_prioritisedBlueprints.Any(blueprint => blueprint.Priority > 0))
+            {
+                _prioritisedBlueprints.Sort();
+                foreach (var blueprint in _prioritisedBlueprints.Where(obj => obj.Priority > 0))
+                {
+                    TryBlueprint(freeSpace, blueprint.TheBlueprint, legalPlacements);
+
+                    if (legalPlacements.Count > 0)
+                    {
+                        blueprint.Priority--;
+                        return legalPlacements;
+                    }
+                }
+
+            }
+
+            //Get the possible standard blueprint placements
+            IEnumerable<Point> validPoints = _freePoints.Where(point => freeSpace.Contains(point));
+            int pointsLeft = validPoints.Count();
+            foreach (var point in validPoints)
+            {
+                if (Random.Next(pointsLeft) != 0)
+                {
+                    pointsLeft--;
+                    continue;
+                }
+
+                foreach (var blueprint in _standardBlueprints)
+                {
+                    TryBlueprintAtPoint(freeSpace, blueprint, legalPlacements, point);
+                }
+                return legalPlacements;
+            }
+
+            return legalPlacements;
+        }
+        private void TryBlueprint(Rectangle freeSpace, Blueprint blueprint, List<Placement> legalPlacements)
+        {
+            foreach (var point in _freePoints)
+            {
+                if (!freeSpace.Contains(point)) continue;
+
+                TryBlueprintAtPoint(freeSpace, blueprint, legalPlacements, point);
+            }
+        }
+        private void TryBlueprintAtPoint(Rectangle freeSpace, Blueprint blueprint, List<Placement> legalPlacements, Point point)
+        {
+            foreach (Direction rotation in Enum.GetValues(typeof(Direction)))
+            {
+                Placement room = _factory.CreatePlacement(blueprint, point, rotation);
+                if (IsRoomPlacementLegal(freeSpace, room))
+                {
+                    legalPlacements.Add(room);
+                }
+            }
+        }
+
+        private Placement GetRoomPlacement(List<Placement> legalPlacements)
+        {
+            if (legalPlacements.Count == 0) throw new Exception("No legal placements\nConsider adding a standard room");
+
+            int totalWeight = legalPlacements.Sum(getRoomWeight);
+
+            int weight = Random.Next(totalWeight);
+
+            int i = -1;
+            do
+            {
+                i++;
+                weight -= getRoomWeight(legalPlacements[i]);
+            }
+            while (weight > 0);
+
+            return legalPlacements[i];
+
+            int getRoomWeight(Placement roomPlacement) => roomPlacement.RoomSpace.Size.Width * roomPlacement.RoomSpace.Size.Height * roomPlacement.RoomSpace.Size.Width * roomPlacement.RoomSpace.Size.Height;
+        }
+
+        private bool IsRoomPlacementLegal(Rectangle space, Placement roomPlacement)
+        {
+            Rectangle roomSpace = roomPlacement.RoomSpace;
+
+            //Can't place room outside of space
+            if (roomSpace.Left < space.Left || roomSpace.Top < space.Top) return false;
+            if (roomSpace.Right > space.Right || roomSpace.Bottom > space.Bottom) return false;
+
+            if (!_emptySpaces.Contains(space))
+            {
+                List<Point> points = new();
+
+                for (int x = roomSpace.Left; x < roomSpace.Right; x++) for (int y = roomSpace.Top; y < roomSpace.Bottom; y++) points.Add(new Point(x, y));
+
+                foreach (Point point in points) if (_placedRooms.ContainsKey(point)) return false;
+            }
+            else if (roomSpace.Left > space.Left && roomSpace.Top > space.Top && roomSpace.Right < space.Right && roomSpace.Bottom < space.Bottom) return true;//Can always place room, if the room's walls don't touch the space's walls
+
+            for (int i = 0; i < roomSpace.Width; i++)
+            {
+                if (WallsCollide(GetHorizontalWall(roomSpace.Left + i, roomSpace.Top), roomPlacement.GetWall(Direction.North, i))) return false;
+                if (WallsCollide(GetHorizontalWall(roomSpace.Left + i, roomSpace.Bottom), roomPlacement.GetWall(Direction.South, i))) return false;
+            }
+            for (int i = 0; i < roomSpace.Height; i++)
+            {
+                if (WallsCollide(GetVerticalWall(roomSpace.Left, roomSpace.Top + i), roomPlacement.GetWall(Direction.West, i))) return false;
+                if (WallsCollide(GetVerticalWall(roomSpace.Right, roomSpace.Top + i), roomPlacement.GetWall(Direction.East, i))) return false;
+            }
+
+            return DoesSpaceFill(space, roomPlacement);
+        }
+
+        private bool DoesSpaceFill(Rectangle space, Placement roomPlacement)
+        {
+            int area = space.Width * space.Height;
+            Rectangle roomSpace = roomPlacement.RoomSpace;
+
+            HashSet<Point> spaces = new();
+            MinStack<Point> edges = new(p => MathF.Sqrt(MathF.Pow(MathF.Max(MathF.Max(roomSpace.Left - p.X, p.X - roomSpace.Right), 0), 2) + MathF.Pow(MathF.Max(MathF.Max(roomSpace.Top - p.Y, p.Y - roomSpace.Bottom), 0), 2)));
+
+            HashSet<Point> border = new();
+            for (int i = roomSpace.Left; i < roomSpace.Right; i++)
+            {
+                var p1 = new Point(i, roomSpace.Top - 1);
+                var p2 = new Point(i, roomSpace.Bottom);
+
+                if (space.Contains(p1) && CanCross(new Point(i, roomSpace.Top), Direction.North)) border.Add(p1);
+                if (space.Contains(p2) && CanCross(new Point(i, roomSpace.Bottom - 1), Direction.South)) border.Add(p2);
+            }
+            for (int i = roomSpace.Top; i < roomSpace.Bottom; i++)
+            {
+                var p1 = new Point(roomSpace.Left - 1, i);
+                var p2 = new Point(roomSpace.Right, i);
+
+                if (space.Contains(p1) && CanCross(new Point(roomSpace.Left, i), Direction.West)) border.Add(p1);
+                if (space.Contains(p2) && CanCross(new Point(roomSpace.Right - 1, i), Direction.East)) border.Add(p2);
+            }
+
+            Point point = roomSpace.Location;
+
+            spaces.Add(point);
+            edges.Push(point);
+
+            while (!edges.IsEmpty && !border.IsSubsetOf(spaces))
+            {
+                var p = edges.Pop();
+                bool pointInRoomSpace = roomSpace.Contains(p);
+
+                int roomY = p.Y - roomSpace.Top;
+                bool yOutsideRoom = (p.Y < roomSpace.Top || p.Y >= roomSpace.Bottom);
+                if (p.X - 1 >= space.Left)
+                {
+                    if (yOutsideRoom || (roomSpace.Contains(p.X - 1, p.Y) == pointInRoomSpace) ||
+                        (roomSpace.Left == p.X && roomPlacement.GetWall(Direction.West, roomY) != WallType.Wall) ||
+                        (roomSpace.Right == p.X && roomPlacement.GetWall(Direction.East, roomY) != WallType.Wall))
+                    {
+                        if (_emptySpaces.Contains(space) || CanCross(p, Direction.West))
+                        {
+                            var np = new Point(p.X - 1, p.Y);
+                            addPoint(np);
+                        }
+                    }
+                }
+                if (p.X + 1 < space.Right)
+                {
+                    if (yOutsideRoom || (roomSpace.Contains(p.X + 1, p.Y) == pointInRoomSpace) ||
+                        (roomSpace.Left - 1 == p.X && roomPlacement.GetWall(Direction.West, roomY) != WallType.Wall) ||
+                        (roomSpace.Right - 1 == p.X && roomPlacement.GetWall(Direction.East, roomY) != WallType.Wall))
+                    {
+                        if (_emptySpaces.Contains(space) ||CanCross(p, Direction.East))
+                        {
+                            var np = new Point(p.X + 1, p.Y);
+                            addPoint(np);
+                        }
+                    }
+                }
+
+                int roomX = p.X - roomSpace.Left;
+                bool xOutsideRoom = (p.X < roomSpace.Left || p.X >= roomSpace.Right);
+                if (p.Y - 1 >= space.Top)
+                {
+                    if (xOutsideRoom || (roomSpace.Contains(p.X, p.Y - 1) == pointInRoomSpace) ||
+                        (roomSpace.Top == p.Y && roomPlacement.GetWall(Direction.North, roomX) != WallType.Wall) ||
+                        (roomSpace.Bottom == p.Y && roomPlacement.GetWall(Direction.South, roomX) != WallType.Wall))
+                    {
+                        if (_emptySpaces.Contains(space) || CanCross(p, Direction.North))
+                        {
+                            var np = new Point(p.X, p.Y - 1);
+                            addPoint(np);
+                        }
+                    }
+                }
+                if (p.Y + 1 < space.Bottom)
+                {
+                    if (xOutsideRoom || (roomSpace.Contains(p.X, p.Y + 1) == pointInRoomSpace) ||
+                        (roomSpace.Top - 1 == p.Y && roomPlacement.GetWall(Direction.North, roomX) != WallType.Wall) ||
+                        (roomSpace.Bottom - 1 == p.Y && roomPlacement.GetWall(Direction.South, roomX) != WallType.Wall))
+                    {
+                        if (_emptySpaces.Contains(space) || CanCross(p, Direction.South))
+                        {
+                            var np = new Point(p.X, p.Y + 1);
+                            addPoint(np);
+                        }
+                    }
+                }
+            }
+
+            return border.IsSubsetOf(spaces);
+
+            void addPoint(Point np)
+            {
+                if (!spaces.Contains(np))
+                {
+                    spaces.Add(np);
+                    edges.Push(np);
+                }
+            }
+        }
+
+        private bool WallsCollide(WallType houseWall, WallType roomWall)
+        {
+            if (houseWall == WallType.None || roomWall == WallType.None) return false;
+            if (roomWall == WallType.Wall && houseWall == WallType.Wall) return false;
+            if (roomWall == WallType.Door && houseWall == WallType.Door) return false;
+            return true;
+        }
+
+        private IEnumerable<Rectangle> DivideFreeSpace(Rectangle freeSpace, Rectangle roomSpace, SegmentationType segmentationType)
+        {
+            List<Rectangle> result = new();
+
+            if (freeSpace == roomSpace) return result;
+
+            var corners = GetCorners(freeSpace, roomSpace, segmentationType);
+
+            while (corners.Count >= 4)
+            {
+                var rect = GetRectangle(corners);
+                if (rect != roomSpace) result.Add(rect);
+            }
+            return result;
+        }
+
+        private HashSet<Point> GetCorners(Rectangle freeSpace, Rectangle room, SegmentationType segmentationType)
+        {
+            RectangleClippings clippings = new RectangleClippings(freeSpace, room);
+
+            bool NW_Up;
+            bool NW_Left;
+            bool NE_Up;
+            bool NE_Right;
+            bool SW_Down;
+            bool SW_Left;
+            bool SE_Down;
+            bool SE_Right;
+
+            if (segmentationType == SegmentationType.Full)
+            {
+                NW_Up = true;
+                NW_Left = true;
+                NE_Up = true;
+                NE_Right = true;
+                SW_Down = true;
+                SW_Left = true;
+                SE_Down = true;
+                SE_Right = true;
+            }
+            else if (segmentationType == SegmentationType.Partial)
+            {
+                NW_Up = Random.Next(2) == 1;
+                NW_Left = !NW_Up;
+                NE_Up = Random.Next(2) == 1;
+                NE_Right = !NE_Up;
+                SW_Down = Random.Next(2) == 1;
+                SW_Left = !SW_Down;
+                SE_Down = Random.Next(2) == 1;
+                SE_Right = !SE_Down;
+            }
+            else if (segmentationType == SegmentationType.Star)
+            {
+                bool isClockwise = Random.Next(2) == 1;
+                NW_Up = isClockwise;
+                NW_Left = !NW_Up;
+                NE_Up = !isClockwise;
+                NE_Right = !NE_Up;
+                SW_Down = !isClockwise;
+                SW_Left = !SW_Down;
+                SE_Down = isClockwise;
+                SE_Right = !SE_Down;
+            }
+            else throw new NotImplementedException($"SegmentationType \"{segmentationType}\" is not supported here");
+
+            //Get either 1 or 2 segmentations per corner, depending on SegmentaionType
+            if (!clippings.NorthClip && !clippings.WestClip)
+            {
+                if (NW_Up)
+                {
+                    Point start = new Point(room.Left, room.Top);
+                    start.Offset(0, -1);
+                    ErectDivisions(start, Direction.North, room.Top - freeSpace.Top);
+                }
+                if (NW_Left)
+                {
+                    Point start = new Point(room.Left, room.Top);
+                    start.Offset(-1, 0);
+                    ErectDivisions(start, Direction.West, room.Left - freeSpace.Left);
+                }
+            }
+            if (!clippings.NorthClip && !clippings.EastClip)
+            {
+                if (NE_Up)
+                {
+                    Point start = new Point(room.Right, room.Top);
+                    start.Offset(0, -1);
+                    ErectDivisions(start, Direction.North, room.Top - freeSpace.Top);
+                }
+                if (NE_Right)
+                {
+                    Point start = new Point(room.Right, room.Top);
+                    ErectDivisions(start, Direction.East, freeSpace.Right - room.Right);
+                }
+            }
+            if (!clippings.SouthClip && !clippings.WestClip)
+            {
+                if (SW_Down)
+                {
+                    Point start = new Point(room.Left, room.Bottom);
+                    ErectDivisions(start, Direction.South, freeSpace.Bottom - room.Bottom);
+                }
+                if (SW_Left)
+                {
+                    Point start = new Point(room.Left, room.Bottom);
+                    start.Offset(-1, 0);
+                    ErectDivisions(start, Direction.West, room.Left - freeSpace.Left);
+                }
+            }
+            if (!clippings.SouthClip && !clippings.EastClip)
+            {
+                if (SE_Down)
+                {
+                    Point start = new Point(room.Right, room.Bottom);
+                    ErectDivisions(start, Direction.South, freeSpace.Bottom - room.Bottom);
+                }
+                if (SE_Right)
+                {
+                    Point start = new Point(room.Right, room.Bottom);
+                    ErectDivisions(start, Direction.East, freeSpace.Right - room.Right);
+                }
+            }
+
+            HashSet<Point> points = new();
+
+            //Get points from the freespace
+            //Don't get points if the corners of room and freespace clip
+            if (!clippings.NorthWestClip)
+            {
+                points.Add(freeSpace.Location);
+                points.Add(room.Location);
+            }
+            if (!clippings.NorthEastClip)
+            {
+                points.Add(new Point(freeSpace.Right, freeSpace.Top));
+                points.Add(new Point(room.Right, room.Top));
+            }
+            if (!clippings.SouthWestClip)
+            {
+                points.Add(new Point(freeSpace.Left, freeSpace.Bottom));
+                points.Add(new Point(room.Left, room.Bottom));
+            }
+            if (!clippings.SouthEastClip)
+            {
+                points.Add(freeSpace.Location + freeSpace.Size);
+                points.Add(room.Location + room.Size);
+            }
+
+            //Get points from the room's intersections
+            if (!clippings.NorthClip && !clippings.WestClip)
+            {
+                if (NW_Up) points.Add(new Point(room.Left, freeSpace.Top));
+                if (NW_Left) points.Add(new Point(freeSpace.Left, room.Top));
+            }
+
+            if (!clippings.NorthClip && !clippings.EastClip)
+            {
+                if (NE_Up) points.Add(new Point(room.Right, freeSpace.Top));
+                if (NE_Right) points.Add(new Point(freeSpace.Right, room.Top));
+            }
+
+            if (!clippings.SouthClip && !clippings.WestClip)
+            {
+                if (SW_Down) points.Add(new Point(room.Left, freeSpace.Bottom));
+                if (SW_Left) points.Add(new Point(freeSpace.Left, room.Bottom));
+            }
+
+            if (!clippings.SouthClip && !clippings.EastClip)
+            {
+                if (SE_Down) points.Add(new Point(room.Right, freeSpace.Bottom));
+                if (SE_Right) points.Add(new Point(freeSpace.Right, room.Bottom));
+            }
+
+            return points;
+        }
+
+        private void ErectDivisions(Point start, Direction direction, int length)
+        {
+            int door = Random.Next(length);
+
+            for (int i = 0; i < length; i++)
+            {
+                WallType wallType = door == i ? WallType.Door : WallType.Wall;
+                if (direction == Direction.North || direction == Direction.South)
+                {
+                    _verticalWalls[start.X, start.Y] = wallType;
+
+                    start.Offset(0, direction == Direction.South ? 1 : -1);
+                }
+                else
+                {
+                    _horizontalWalls[start.X, start.Y] = wallType;
+
+                    start.Offset(direction == Direction.East ? 1 : -1, 0);
+                }
+            }
+        }
+
+        private Rectangle GetRectangle(HashSet<Point> corners)
+        {
+            int minX = corners.Min(p => p.X);
+            Point NW_Corner = corners.Where(p => p.X == minX).MinBy(p => p.Y);
+            corners.Remove(NW_Corner);
+
+            Point NE_Corner = corners.Where(p => p.Y == NW_Corner.Y).MinBy(p => p.X);
+            Point SW_Corner = corners.Where(p => p.X == minX).MinBy(p => p.Y);
+
+            Point SE_Corner_Option = corners.FirstOrDefault(p => p.X == NE_Corner.X && p.Y == SW_Corner.Y, new Point(-1, -1));
+            Point SE_Corner;
+            if (SE_Corner_Option.X != -1)
+            {
+                SE_Corner = SE_Corner_Option;
+            }
+            else
+            {
+                try
+                {
+                    SW_Corner = corners.Where(p => p.X == NW_Corner.X).MinBy(p => p.Y);
+                    SE_Corner = corners.Where(p => p.Y == SW_Corner.Y && p != SW_Corner).MinBy(p => p.X);
+                    NE_Corner = corners.First(p => p.X == SE_Corner.X && p.Y == NW_Corner.Y);
+                }
+                catch
+                {
+                    NE_Corner = corners.Where(p => p.Y == NW_Corner.Y).MinBy(p => p.X);
+                    SE_Corner = corners.Where(p => p.X == NE_Corner.X && p != NE_Corner).MinBy(p => p.Y);
+                    SW_Corner = corners.First(p => p.X == SE_Corner.X && p.Y == NE_Corner.Y);
+                }
+            }
+
+            if (corners.Count(p => p.Y == NE_Corner.Y) == 1) corners.Remove(NE_Corner);
+            if (corners.Count(p => p.X == SW_Corner.X) == 1) corners.Remove(SW_Corner);
+            if (corners.Count(p => p.X == SE_Corner.X) == 1 || corners.Count(p => p.Y == SE_Corner.Y) == 1) corners.Remove(SE_Corner);
+
+            return new Rectangle(NW_Corner.X, NW_Corner.Y, NE_Corner.X - NW_Corner.X, SW_Corner.Y - NW_Corner.Y);
+        }
+
+    }
+}
