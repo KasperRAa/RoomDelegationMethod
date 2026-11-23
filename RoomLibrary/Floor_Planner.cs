@@ -11,11 +11,10 @@ using System.Threading.Tasks;
 
 namespace RoomLibrary
 {
-    public partial class Floor<Blueprint, Placement, Building, PlacementFactory>
+    public partial class Floor<Blueprint, Placement, Building>
         where Blueprint : RoomBlueprint
         where Placement : RoomPlacement<Blueprint>
-        where Building : Floor<Blueprint, Placement, Building, PlacementFactory>
-        where PlacementFactory : IPlacementFactory<Blueprint, Placement>, new()
+        where Building : Floor<Blueprint, Placement, Building>
     {
 
         private Segmenter _segmenter;
@@ -34,7 +33,7 @@ namespace RoomLibrary
 
         private HashSet<Point> _freePoints = new();
 
-        private PlacementFactory _factory = new();
+        private IPlacementFactory<Blueprint, Placement> _factory;
 
         private List<Placement> GetLegalRoomPlacements(Rectangle freeSpace)
         {

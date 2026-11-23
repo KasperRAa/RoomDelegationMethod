@@ -74,8 +74,6 @@ namespace RoomLibrary
             IsTraversable = _doorCount != 0;
 
             side[segment] = type;
-
-            return;
         }
 
         public WallType GetWall_North(Direction rotation, int segment)

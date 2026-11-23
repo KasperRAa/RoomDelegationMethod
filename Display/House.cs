@@ -9,9 +9,9 @@ using System.Threading.Tasks;
 
 namespace Display
 {
-    internal class House : Floor<ChamberBlueprint, ChamberPlacement, House, ChamberPlacementFactory>
+    internal class House : Floor<ChamberBlueprint, ChamberPlacement, House>
     {
-        public House(int width, int height, Segmenter segmenter) : base(width, height, segmenter) { }
+        public House(int width, int height, Segmenter segmenter) : base(width, height, segmenter, new ChamberPlacementFactory()) { }
 
         public List<Point> GetPath(Point start, Point end)
         {

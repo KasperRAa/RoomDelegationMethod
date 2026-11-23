@@ -10,11 +10,10 @@ using System.Threading.Tasks;
 
 namespace RoomLibrary
 {
-    public partial class Floor<Blueprint, Placement, Building, PlacementFactory>
+    public partial class Floor<Blueprint, Placement, Building>
         where Blueprint : RoomBlueprint
         where Placement : RoomPlacement<Blueprint>
-        where Building : Floor<Blueprint, Placement, Building, PlacementFactory>
-        where PlacementFactory : IPlacementFactory<Blueprint, Placement>, new()
+        where Building : Floor<Blueprint, Placement, Building>
     {
         public Rectangle FloorSpace { get; }
         public bool IsConstructed { get => _placedRooms.Keys.Count == FloorSpace.Width * FloorSpace.Height; }
@@ -22,11 +21,12 @@ namespace RoomLibrary
 
         protected Random Random = new();
 
-        public Floor(int width, int height, Segmenter segmenter)
+        public Floor(int width, int height, Segmenter segmenter, IPlacementFactory<Blueprint, Placement> placementFactory)
         {
             if (typeof(Building) != this.GetType()) throw new ArgumentException($"The Type of \"Building\" must match the class ({this.GetType().Name})");
 
             _segmenter = segmenter;
+            _factory = placementFactory;
 
             _verticalWalls = new WallType[width + 1, height];
             _horizontalWalls = new WallType[width, height + 1];
