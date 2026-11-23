@@ -297,62 +297,18 @@ namespace RoomLibrary
         private HashSet<Point> GetCorners(Rectangle freeSpace, Rectangle room, SegmentationType segmentationType)
         {
             RectangleClippings clippings = new RectangleClippings(freeSpace, room);
-
-            bool NW_Up;
-            bool NW_Left;
-            bool NE_Up;
-            bool NE_Right;
-            bool SW_Down;
-            bool SW_Left;
-            bool SE_Down;
-            bool SE_Right;
-
-            if (segmentationType == SegmentationType.Full)
-            {
-                NW_Up = true;
-                NW_Left = true;
-                NE_Up = true;
-                NE_Right = true;
-                SW_Down = true;
-                SW_Left = true;
-                SE_Down = true;
-                SE_Right = true;
-            }
-            else if (segmentationType == SegmentationType.Partial)
-            {
-                NW_Up = Random.Next(2) == 1;
-                NW_Left = !NW_Up;
-                NE_Up = Random.Next(2) == 1;
-                NE_Right = !NE_Up;
-                SW_Down = Random.Next(2) == 1;
-                SW_Left = !SW_Down;
-                SE_Down = Random.Next(2) == 1;
-                SE_Right = !SE_Down;
-            }
-            else if (segmentationType == SegmentationType.Star)
-            {
-                bool isClockwise = Random.Next(2) == 1;
-                NW_Up = isClockwise;
-                NW_Left = !NW_Up;
-                NE_Up = !isClockwise;
-                NE_Right = !NE_Up;
-                SW_Down = !isClockwise;
-                SW_Left = !SW_Down;
-                SE_Down = isClockwise;
-                SE_Right = !SE_Down;
-            }
-            else throw new NotImplementedException($"SegmentationType \"{segmentationType}\" is not supported here");
+            SegmentationDirections directions = new SegmentationDirections(segmentationType, Random);
 
             //Get either 1 or 2 segmentations per corner, depending on SegmentaionType
             if (!clippings.NorthClip && !clippings.WestClip)
             {
-                if (NW_Up)
+                if (directions.NW_Up)
                 {
                     Point start = new Point(room.Left, room.Top);
                     start.Offset(0, -1);
                     ErectDivisions(start, Direction.North, room.Top - freeSpace.Top);
                 }
-                if (NW_Left)
+                if (directions.NW_Left)
                 {
                     Point start = new Point(room.Left, room.Top);
                     start.Offset(-1, 0);
@@ -361,13 +317,13 @@ namespace RoomLibrary
             }
             if (!clippings.NorthClip && !clippings.EastClip)
             {
-                if (NE_Up)
+                if (directions.NE_Up)
                 {
                     Point start = new Point(room.Right, room.Top);
                     start.Offset(0, -1);
                     ErectDivisions(start, Direction.North, room.Top - freeSpace.Top);
                 }
-                if (NE_Right)
+                if (directions.NE_Right)
                 {
                     Point start = new Point(room.Right, room.Top);
                     ErectDivisions(start, Direction.East, freeSpace.Right - room.Right);
@@ -375,12 +331,12 @@ namespace RoomLibrary
             }
             if (!clippings.SouthClip && !clippings.WestClip)
             {
-                if (SW_Down)
+                if (directions.SW_Down)
                 {
                     Point start = new Point(room.Left, room.Bottom);
                     ErectDivisions(start, Direction.South, freeSpace.Bottom - room.Bottom);
                 }
-                if (SW_Left)
+                if (directions.SW_Left)
                 {
                     Point start = new Point(room.Left, room.Bottom);
                     start.Offset(-1, 0);
@@ -389,12 +345,12 @@ namespace RoomLibrary
             }
             if (!clippings.SouthClip && !clippings.EastClip)
             {
-                if (SE_Down)
+                if (directions.SE_Down)
                 {
                     Point start = new Point(room.Right, room.Bottom);
                     ErectDivisions(start, Direction.South, freeSpace.Bottom - room.Bottom);
                 }
-                if (SE_Right)
+                if (directions.SE_Right)
                 {
                     Point start = new Point(room.Right, room.Bottom);
                     ErectDivisions(start, Direction.East, freeSpace.Right - room.Right);
@@ -429,26 +385,26 @@ namespace RoomLibrary
             //Get points from the room's intersections
             if (!clippings.NorthClip && !clippings.WestClip)
             {
-                if (NW_Up) points.Add(new Point(room.Left, freeSpace.Top));
-                if (NW_Left) points.Add(new Point(freeSpace.Left, room.Top));
+                if (directions.NW_Up) points.Add(new Point(room.Left, freeSpace.Top));
+                if (directions.NW_Left) points.Add(new Point(freeSpace.Left, room.Top));
             }
 
             if (!clippings.NorthClip && !clippings.EastClip)
             {
-                if (NE_Up) points.Add(new Point(room.Right, freeSpace.Top));
-                if (NE_Right) points.Add(new Point(freeSpace.Right, room.Top));
+                if (directions.NE_Up) points.Add(new Point(room.Right, freeSpace.Top));
+                if (directions.NE_Right) points.Add(new Point(freeSpace.Right, room.Top));
             }
 
             if (!clippings.SouthClip && !clippings.WestClip)
             {
-                if (SW_Down) points.Add(new Point(room.Left, freeSpace.Bottom));
-                if (SW_Left) points.Add(new Point(freeSpace.Left, room.Bottom));
+                if (directions.SW_Down) points.Add(new Point(room.Left, freeSpace.Bottom));
+                if (directions.SW_Left) points.Add(new Point(freeSpace.Left, room.Bottom));
             }
 
             if (!clippings.SouthClip && !clippings.EastClip)
             {
-                if (SE_Down) points.Add(new Point(room.Right, freeSpace.Bottom));
-                if (SE_Right) points.Add(new Point(freeSpace.Right, room.Bottom));
+                if (directions.SE_Down) points.Add(new Point(room.Right, freeSpace.Bottom));
+                if (directions.SE_Right) points.Add(new Point(freeSpace.Right, room.Bottom));
             }
 
             return points;
