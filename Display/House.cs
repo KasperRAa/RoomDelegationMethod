@@ -16,6 +16,7 @@ namespace Display
         public List<Point> GetPath(Point start, Point end)
         {
             if (!IsConstructed) throw new Exception("Cannot path through a house under contruction");
+            if (!GetRoomAt(start).IsTraversable || !GetRoomAt(end).IsTraversable) return new();
 
             Dictionary<Point, Point> paths = new();
             HashSet<Point> spaces = new();

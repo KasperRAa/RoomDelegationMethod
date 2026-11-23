@@ -19,7 +19,7 @@ namespace Display
         {
             Color = Blueprint.Color;
             InverseColor = Blueprint.InverseColor;
-            Text = Blueprint.Text + $"\n{Rotation}";
+            Text = IsTraversable ? Blueprint.Text + $"\n{Rotation}" : string.Empty;
         }
 
     }

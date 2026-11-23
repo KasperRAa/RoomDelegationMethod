@@ -16,6 +16,7 @@ namespace RoomLibrary
         public Direction Rotation { get; private set; }
 
         protected T Blueprint { get; set; }
+        public bool IsTraversable { get => Blueprint.IsTraversable; }
 
         public RoomPlacement(T blueprint, Point location, Direction rotation)
         {
@@ -26,18 +27,18 @@ namespace RoomLibrary
             RoomSpace = new Rectangle(location, blueprint.GetSize(rotation));
         }
 
-        public WallType GetWall(Direction direction, int pos)
+        public WallType GetWall(Direction direction, int segment)
         {
             switch (direction)
             {
                 case Direction.North:
-                    return Blueprint.GetWall_North(Rotation, pos);
+                    return Blueprint.GetWall_North(Rotation, segment);
                 case Direction.East:
-                    return Blueprint.GetWall_East(Rotation, pos);
+                    return Blueprint.GetWall_East(Rotation, segment);
                 case Direction.South:
-                    return Blueprint.GetWall_South(Rotation, pos);
+                    return Blueprint.GetWall_South(Rotation, segment);
                 case Direction.West:
-                    return Blueprint.GetWall_West(Rotation, pos);
+                    return Blueprint.GetWall_West(Rotation, segment);
                 default:
                     throw new Exception();
             }

@@ -28,7 +28,7 @@ namespace RoomLibrary
 
         private Queue<Blueprint> _requiredBlueprints = new();
         private List<PriorityBlueprint<Blueprint>> _prioritisedBlueprints = new();
-        private List<Blueprint> _standardBlueprints = new() { };
+        private List<Blueprint> _standardBlueprints = new();
 
         private Dictionary<Point, Placement> _placedRooms = new();
 
@@ -188,7 +188,9 @@ namespace RoomLibrary
                 if (space.Contains(p2) && CanCross(new Point(roomSpace.Right - 1, i), Direction.East)) border.Add(p2);
             }
 
-            Point point = roomSpace.Location;
+            if (!roomPlacement.IsTraversable && border.Count == 0) return true;
+
+            Point point = roomPlacement.IsTraversable ? roomSpace.Location : border.First();
 
             spaces.Add(point);
             edges.Push(point);

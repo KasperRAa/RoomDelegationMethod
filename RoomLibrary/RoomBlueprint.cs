@@ -10,12 +10,16 @@ namespace RoomLibrary
 {
     public class RoomBlueprint
     {
+        public bool IsTraversable { get; private set; }
+
         private Size _size { get; }
 
         private WallType[] _northWall;
         private WallType[] _eastWall;
         private WallType[] _southWall;
         private WallType[] _westWall;
+
+        private int _doorCount;
 
         public RoomBlueprint(int width, int height)
         {
@@ -25,16 +29,16 @@ namespace RoomLibrary
             _southWall = new WallType[width];
             for (int i = 0; i < width; i++)
             {
-                _northWall[i] = WallType.Wall;
-                _southWall[i] = WallType.Wall;
+                SetWall(Direction.North, i, false);
+                SetWall(Direction.South, i, false);
             }
 
             _westWall = new WallType[height];
             _eastWall = new WallType[height];
             for (int i = 0; i < height; i++)
             {
-                _eastWall[i] = WallType.Wall;
-                _westWall[i] = WallType.Wall;
+                SetWall(Direction.East, i, false);
+                SetWall(Direction.West, i, false);
             }
         }
 
@@ -43,99 +47,109 @@ namespace RoomLibrary
             if (rotation == Direction.North || rotation == Direction.South) return _size;
             else return new Size(_size.Height, _size.Width);
         }
-        public void SetWall(Direction direction, int wallSegment, WallType wall)
+        public void SetWall(Direction direction, int segment, bool isDoor)
         {
+            WallType type = isDoor ? WallType.Door : WallType.Wall;
+            WallType[] side;
             switch (direction)
             {
                 case Direction.North:
-                    _northWall[wallSegment] = wall;
-                    return;
+                    side = _northWall;
+                    break;
                 case Direction.South:
-                    _southWall[wallSegment] = wall;
-                    return;
+                    side = _southWall;
+                    break;
                 case Direction.West:
-                    _westWall[wallSegment] = wall;
-                    return;
+                    side = _westWall;
+                    break;
                 case Direction.East:
-                    _eastWall[wallSegment] = wall;
-                    return;
+                    side = _eastWall;
+                    break;
                 default:
-                    return;
+                    throw new Exception();
+            }
+
+            if (side[segment] == WallType.Wall && type == WallType.Door) _doorCount++;
+            if (side[segment] == WallType.Door && type == WallType.Wall) _doorCount--;
+            IsTraversable = _doorCount != 0;
+
+            side[segment] = type;
+
+            return;
+        }
+
+        public WallType GetWall_North(Direction rotation, int segment)
+        {
+            switch (rotation)
+            {
+                case Direction.North:
+                    return GetWall(Direction.North, segment, false);
+                case Direction.East:
+                    return GetWall(Direction.West, segment, true);
+                case Direction.South:
+                    return GetWall(Direction.South, segment, true);
+                case Direction.West:
+                    return GetWall(Direction.East, segment, false);
+                default:
+                    throw new Exception();
+            }
+        }
+        public WallType GetWall_East(Direction rotation, int segment)
+        {
+            switch (rotation)
+            {
+                case Direction.North:
+                    return GetWall(Direction.East, segment, false);
+                case Direction.East:
+                    return GetWall(Direction.North, segment, false);
+                case Direction.South:
+                    return GetWall(Direction.West, segment, true);
+                case Direction.West:
+                    return GetWall(Direction.South, segment, true);
+                default:
+                    throw new Exception();
+            }
+        }
+        public WallType GetWall_South(Direction rotation, int segment)
+        {
+            switch (rotation)
+            {
+                case Direction.North:
+                    return GetWall(Direction.South, segment, false);
+                case Direction.East:
+                    return GetWall(Direction.East, segment, true);
+                case Direction.South:
+                    return GetWall(Direction.North, segment, true);
+                case Direction.West:
+                    return GetWall(Direction.West, segment, false);
+                default:
+                    throw new Exception();
+            }
+        }
+        public WallType GetWall_West(Direction rotation, int segment)
+        {
+            switch (rotation)
+            {
+                case Direction.North:
+                    return GetWall(Direction.West, segment, false);
+                case Direction.East:
+                    return GetWall(Direction.South, segment, false);
+                case Direction.South:
+                    return GetWall(Direction.East, segment, true);
+                case Direction.West:
+                    return GetWall(Direction.North, segment, true);
+                default:
+                    throw new Exception();
             }
         }
 
-        public WallType GetWall_North(Direction rotation, int wallSegment)
-        {
-            switch (rotation)
-            {
-                case Direction.North:
-                    return GetWall(Direction.North, wallSegment, false);
-                case Direction.East:
-                    return GetWall(Direction.West, wallSegment, true);
-                case Direction.South:
-                    return GetWall(Direction.South, wallSegment, true);
-                case Direction.West:
-                    return GetWall(Direction.East, wallSegment, false);
-                default:
-                    throw new Exception();
-            }
-        }
-        public WallType GetWall_East(Direction rotation, int wallSegment)
-        {
-            switch (rotation)
-            {
-                case Direction.North:
-                    return GetWall(Direction.East, wallSegment, false);
-                case Direction.East:
-                    return GetWall(Direction.North, wallSegment, false);
-                case Direction.South:
-                    return GetWall(Direction.West, wallSegment, true);
-                case Direction.West:
-                    return GetWall(Direction.South, wallSegment, true);
-                default:
-                    throw new Exception();
-            }
-        }
-        public WallType GetWall_South(Direction rotation, int wallSegment)
-        {
-            switch (rotation)
-            {
-                case Direction.North:
-                    return GetWall(Direction.South, wallSegment, false);
-                case Direction.East:
-                    return GetWall(Direction.East, wallSegment, true);
-                case Direction.South:
-                    return GetWall(Direction.North, wallSegment, true);
-                case Direction.West:
-                    return GetWall(Direction.West, wallSegment, false);
-                default:
-                    throw new Exception();
-            }
-        }
-        public WallType GetWall_West(Direction rotation, int wallSegment)
-        {
-            switch (rotation)
-            {
-                case Direction.North:
-                    return GetWall(Direction.West, wallSegment, false);
-                case Direction.East:
-                    return GetWall(Direction.South, wallSegment, false);
-                case Direction.South:
-                    return GetWall(Direction.East, wallSegment, true);
-                case Direction.West:
-                    return GetWall(Direction.North, wallSegment, true);
-                default:
-                    throw new Exception();
-            }
-        }
-
-        private WallType GetWall(Direction side, int wallSegment, bool isMirrored)
+        private WallType GetWall(Direction side, int segment, bool isMirrored)
         {
             int dimension;
             if (side == Direction.North || side == Direction.South) dimension = _size.Width;
             else dimension = _size.Height;
 
-            int pos = isMirrored ? dimension - wallSegment - 1 : wallSegment;
+            int pos = isMirrored ? dimension - segment - 1 : segment;
 
             switch (side)
             {
