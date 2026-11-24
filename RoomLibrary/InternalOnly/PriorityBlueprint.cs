@@ -9,15 +9,15 @@ namespace RoomLibrary.InternalOnly
     internal sealed class PriorityBlueprint<Blueprint> : IComparable<PriorityBlueprint<Blueprint>> where Blueprint : RoomBlueprint
     {
 
-        public Blueprint TheBlueprint { get; set; }
-        public int Priority { get; set; }
+        public Blueprint TheBlueprint { get; }
+        public int ThePriority { get; set; }
 
         public PriorityBlueprint(Blueprint blueprint, int priority)
         {
             TheBlueprint = blueprint;
-            Priority = priority;
+            ThePriority = priority;
         }
 
-        public int CompareTo(PriorityBlueprint<Blueprint>? other) => other?.Priority.CompareTo(Priority) ?? 0;
+        public int CompareTo(PriorityBlueprint<Blueprint>? other) => other?.ThePriority.CompareTo(ThePriority) ?? 0;
     }
 }

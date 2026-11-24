@@ -16,6 +16,11 @@ namespace RoomLibrary
         where Placement : RoomPlacement<Blueprint>
         where Building : Floor<Blueprint, Placement, Building>
     {
+        private const string DeadEnd = "Dead End";
+        private const string Hallway = "Halway";
+        private const string Corner = "Corner";
+        private const string Cross = "Cross";
+        private const string TCross = "T-Cross";
 
         private Segmenter _segmenter;
 
@@ -25,9 +30,19 @@ namespace RoomLibrary
         private Queue<Rectangle> _freeSpaces = new();
         private HashSet<Rectangle> _emptySpaces = new();
 
-        private Queue<Blueprint> _requiredBlueprints = new();
+        private List<PriorityBlueprint<Blueprint>> _criticalBlueprints = new();
         private List<PriorityBlueprint<Blueprint>> _prioritisedBlueprints = new();
         private List<Blueprint> _standardBlueprints = new();
+        private List<Blueprint> _defaultBlueprints = new();
+
+        private Dictionary<string, bool> _defaultRequirementsMet = new()
+        {
+            { DeadEnd, false },
+            { Hallway, false },
+            { Corner, false },
+            { Cross, false },
+            { TCross, false }
+        };
 
         private Dictionary<Point, Placement> _placedRooms = new();
 
@@ -39,53 +54,68 @@ namespace RoomLibrary
         {
             List<Placement> legalPlacements = new();
 
-            //Try to get the next required room
-            if (_requiredBlueprints.Count > 0)
+            //Try to get a critical room
+            if (_criticalBlueprints.Any(priorityBlueprint => priorityBlueprint.ThePriority > 0))
             {
-                var blueprint = _requiredBlueprints.Dequeue();
-
-                TryBlueprint(freeSpace, blueprint, legalPlacements);
-
-                if (legalPlacements.Count > 0) return legalPlacements;
-                else _requiredBlueprints.Enqueue(blueprint);
-            }
-
-            //Try to get a prioritised room
-            if (_prioritisedBlueprints.Any(blueprint => blueprint.Priority > 0))
-            {
-                _prioritisedBlueprints.Sort();
-                foreach (var blueprint in _prioritisedBlueprints.Where(obj => obj.Priority > 0))
+                _criticalBlueprints.Sort();
+                foreach (var priorityBlueprint in _criticalBlueprints.Where(obj => obj.ThePriority > 0))
                 {
-                    TryBlueprint(freeSpace, blueprint.TheBlueprint, legalPlacements);
+                    TryBlueprint(freeSpace, priorityBlueprint.TheBlueprint, legalPlacements);
 
                     if (legalPlacements.Count > 0)
                     {
-                        blueprint.Priority--;
+                        priorityBlueprint.ThePriority--;
                         return legalPlacements;
                     }
                 }
-
             }
 
-            //Get the possible standard blueprint placements
+            //Try to get an important room
+            if (_prioritisedBlueprints.Any(priorityBlueprint => priorityBlueprint.ThePriority > 0))
+            {
+                _prioritisedBlueprints.Sort();
+                foreach (var priorityBlueprint in _prioritisedBlueprints.Where(obj => obj.ThePriority > 0))
+                {
+                    TryBlueprint(freeSpace, priorityBlueprint.TheBlueprint, legalPlacements);
+
+                    if (legalPlacements.Count > 0)
+                    {
+                        priorityBlueprint.ThePriority--;
+                        return legalPlacements;
+                    }
+                }
+            }
+
+            //Get the possible default blueprint placements
             IEnumerable<Point> validPoints = _freePoints.Where(point => freeSpace.Contains(point));
             int pointsLeft = validPoints.Count();
             foreach (var point in validPoints)
             {
-                if (Random.Next(pointsLeft) != 0)
-                {
-                    pointsLeft--;
-                    continue;
-                }
-
                 foreach (var blueprint in _standardBlueprints)
                 {
                     TryBlueprintAtPoint(freeSpace, blueprint, legalPlacements, point);
                 }
-                return legalPlacements;
+            }
+            if(legalPlacements.Count > 0) return legalPlacements;
+
+            //Get the possible default blueprint placements
+            pointsLeft = validPoints.Count();
+            foreach (var point in validPoints)
+            {
+                //if (Random.Next(pointsLeft) != 0)
+                //{
+                //    pointsLeft--;
+                //    continue;
+                //}
+
+                foreach (var blueprint in _defaultBlueprints)
+                {
+                    TryBlueprintAtPoint(freeSpace, blueprint, legalPlacements, point);
+                }
+                if (legalPlacements.Count > 0) return legalPlacements;
             }
 
-            return legalPlacements;
+            throw new Exception("No legal placements were found");
         }
         private void TryBlueprint(Rectangle freeSpace, Blueprint blueprint, List<Placement> legalPlacements)
         {
@@ -116,13 +146,14 @@ namespace RoomLibrary
 
             int weight = Random.Next(totalWeight);
 
-            int i = -1;
-            do
+            int i = 0;
+            while (true)
             {
-                i++;
                 weight -= getRoomWeight(legalPlacements[i]);
+
+                if (weight < 0) break;
+                else i++;
             }
-            while (weight > 0);
 
             return legalPlacements[i];
 
@@ -470,5 +501,73 @@ namespace RoomLibrary
             return new Rectangle(NW_Corner.X, NW_Corner.Y, NE_Corner.X - NW_Corner.X, SW_Corner.Y - NW_Corner.Y);
         }
 
+
+        private void CheckRoomForDefault(Blueprint blueprint)
+        {
+            if (_defaultRequirementsMet.Values.All(value => value)) return;
+
+            var space = blueprint.GetSize(Direction.North);
+            if (space.Width * space.Height != 1) return;
+
+            List<Placement> placements = Enum.GetValues<Direction>().ToList().ConvertAll(direction => _factory.CreatePlacement(blueprint, Point.Empty, direction));
+            foreach (var placement in placements)
+            {
+                CheckDeadEnd(placement);
+                CheckHallway(placement);
+                CheckCorner(placement);
+                CheckCross(placement);
+                CheckTCross(placement);
+            }
+        }
+        private void CheckDeadEnd(Placement placement)
+        {
+            if (_defaultRequirementsMet[DeadEnd]) return;
+            if (
+                placement.GetWall(Direction.North, 0) == WallType.Door &&
+                placement.GetWall(Direction.East, 0) == WallType.Wall &&
+                placement.GetWall(Direction.South, 0) == WallType.Wall &&
+                placement.GetWall(Direction.West, 0) == WallType.Wall
+                ) _defaultRequirementsMet[DeadEnd] = true;
+        }
+        private void CheckHallway(Placement placement)
+        {
+            if (_defaultRequirementsMet[Hallway]) return;
+            if (
+                placement.GetWall(Direction.North, 0) == WallType.Door &&
+                placement.GetWall(Direction.East, 0) == WallType.Wall &&
+                placement.GetWall(Direction.South, 0) == WallType.Door &&
+                placement.GetWall(Direction.West, 0) == WallType.Wall
+                ) _defaultRequirementsMet[Hallway] = true;
+        }
+        private void CheckCorner(Placement placement)
+        {
+            if (_defaultRequirementsMet[Corner]) return;
+            if (
+                placement.GetWall(Direction.North, 0) == WallType.Door &&
+                placement.GetWall(Direction.East, 0) == WallType.Door &&
+                placement.GetWall(Direction.South, 0) == WallType.Wall &&
+                placement.GetWall(Direction.West, 0) == WallType.Wall
+                ) _defaultRequirementsMet[Corner] = true;
+        }
+        private void CheckTCross(Placement placement)
+        {
+            if (_defaultRequirementsMet[TCross]) return;
+            if (
+                placement.GetWall(Direction.North, 0) == WallType.Door &&
+                placement.GetWall(Direction.East, 0) == WallType.Door &&
+                placement.GetWall(Direction.South, 0) == WallType.Door &&
+                placement.GetWall(Direction.West, 0) == WallType.Wall
+                ) _defaultRequirementsMet[TCross] = true;
+        }
+        private void CheckCross(Placement placement)
+        {
+            if (_defaultRequirementsMet[Cross]) return;
+            if (
+                placement.GetWall(Direction.North, 0) == WallType.Door &&
+                placement.GetWall(Direction.East, 0) == WallType.Door &&
+                placement.GetWall(Direction.South, 0) == WallType.Door &&
+                placement.GetWall(Direction.West, 0) == WallType.Door
+                ) _defaultRequirementsMet[Cross] = true;
+        }
     }
 }

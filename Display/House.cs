@@ -13,6 +13,8 @@ namespace Display
     {
         public House(int width, int height, Segmenter segmenter) : base(width, height, segmenter, new ChamberPlacementFactory()) { }
 
+
+        public new void PlaceAnyRoom() => base.PlaceAnyRoom();
         public List<Point> GetPath(Point start, Point end)
         {
             if (!IsConstructed) throw new Exception("Cannot path through a house under contruction");

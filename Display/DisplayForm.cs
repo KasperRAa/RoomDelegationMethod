@@ -369,16 +369,16 @@ namespace Display
             const byte b = byte.MaxValue - a;
 
             ChamberBlueprint r0 = new(1, 1, Color.FromArgb(0, 0, 0), "Rock");
-            _house.AddRoomBlueprint(r0);
+            _house.AddStandardBlueprint(r0);
 
             ChamberBlueprint r1 = new(1, 1, Color.FromArgb(a, a, a), "Blind");
             r1.SetWall(Direction.South, 0, true);
-            _house.AddRoomBlueprint(r1);
+            _house.AddDefaultBlueprint(r1);
 
             ChamberBlueprint r2 = new(1, 1, Color.FromArgb(a, a, b), "Hall");
             r2.SetWall(Direction.South, 0, true);
             r2.SetWall(Direction.North, 0, true);
-            _house.AddRoomBlueprint(r2);
+            _house.AddDefaultBlueprint(r2);
 
             //ChamberBlueprint longHall = new(1, 3, Color.FromArgb(a, a, b), "Hallll");
             //longHall.SetWall(Direction.South, 0, true);
@@ -389,19 +389,19 @@ namespace Display
             r3.SetWall(Direction.South, 0, true);
             r3.SetWall(Direction.East, 0, true);
             r3.SetWall(Direction.North, 0, true);
-            _house.AddRoomBlueprint(r3);
+            _house.AddDefaultBlueprint(r3);
 
             ChamberBlueprint r4 = new(1, 1, Color.FromArgb(a, b, b), "Cross");
             r4.SetWall(Direction.South, 0, true);
             r4.SetWall(Direction.East, 0, true);
             r4.SetWall(Direction.North, 0, true);
             r4.SetWall(Direction.West, 0, true);
-            _house.AddRoomBlueprint(r4);
+            _house.AddDefaultBlueprint(r4);
 
             ChamberBlueprint r5 = new(1, 1, Color.FromArgb(b, a, a), "Corner");
             r5.SetWall(Direction.South, 0, true);
             r5.SetWall(Direction.East, 0, true);
-            _house.AddRoomBlueprint(r5);
+            _house.AddDefaultBlueprint(r5);
 
             int priority = (int)MathF.Ceiling(MathF.Sqrt(RoomRows * RoomColumns));
 
@@ -409,42 +409,42 @@ namespace Display
             r6.SetWall(Direction.West, 0, true);
             r6.SetWall(Direction.East, 0, true);
             r6.SetWall(Direction.South, 0, true);
-            _house.AddPriorityBlueprint(r6, priority / 4);
+            _house.AddImportantBlueprint(r6, priority / 4);
 
             ChamberBlueprint r7 = new(2, 2, Color.FromArgb(b, b, a), "Square");
             r7.SetWall(Direction.South, 0, true);
             r7.SetWall(Direction.East, 0, true);
             r7.SetWall(Direction.North, 1, true);
             r7.SetWall(Direction.West, 1, true);
-            _house.AddPriorityBlueprint(r7, priority / 6);
+            _house.AddImportantBlueprint(r7, priority / 6);
 
             ChamberBlueprint r8 = new(3, 3, Color.FromArgb(b, b, b), "Hub");
             r8.SetWall(Direction.South, 1, true);
             r8.SetWall(Direction.East, 1, true);
             r8.SetWall(Direction.North, 1, true);
             r8.SetWall(Direction.West, 1, true);
-            _house.AddPriorityBlueprint(r8, priority / 8);
+            _house.AddImportantBlueprint(r8, priority / 8);
 
             ChamberBlueprint r9 = new(4, 4, Color.FromArgb(32, 96, 159, 223), "MegaHub");
             r9.SetWall(Direction.North, 0, true);
             r9.SetWall(Direction.East, 1, true);
             r9.SetWall(Direction.South, 2, true);
             r9.SetWall(Direction.West, 3, true);
-            _house.AddPriorityBlueprint(r9, Math.Min(1, priority / 10));
+            _house.AddImportantBlueprint(r9, Math.Min(1, priority / 10));
 
             ChamberBlueprint start = new(1, 1, Color.Black, "Start");
             start.SetWall(Direction.South, 0, true);
-            _house.AddRequiredBlueprint(start);
+            _house.AddCriticalBlueprint(start, 1);
             ChamberBlueprint end = new(1, 1, Color.Black, "End");
             end.SetWall(Direction.South, 0, true);
-            _house.AddRequiredBlueprint(end);
+            _house.AddCriticalBlueprint(end, 1);
 
             int teleporterCount = (int)MathF.Ceiling(MathF.Sqrt(priority));
             for (int i = 0; i < teleporterCount; i++)
             {
                 ChamberBlueprint teleporter = new(1, 1, Color.White, "Portal " + i);
                 teleporter.SetWall(Direction.South, 0, true);
-                _house.AddRequiredBlueprint(teleporter);
+                _house.AddCriticalBlueprint(teleporter, 1);
             }
         }
     }

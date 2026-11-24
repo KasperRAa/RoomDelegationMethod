@@ -1,4 +1,5 @@
 ﻿using RoomLibrary.Enums;
+using RoomLibrary.Exceptions;
 using RoomLibrary.InternalOnly;
 using RoomLibrary.Segmenters;
 using System;
@@ -20,7 +21,7 @@ namespace RoomLibrary
         public float ConstructionPercentage { get => IsConstructed ? 100f : 100f * _placedRooms.Keys.Count / (FloorSpace.Width * FloorSpace.Height); }
 
         protected Random Random = new();
-
+        
         public Floor(int width, int height, Segmenter segmenter, IPlacementFactory<Blueprint, Placement> placementFactory)
         {
             if (typeof(Building) != this.GetType()) throw new ArgumentException($"The Type of \"Building\" must match the class ({this.GetType().Name})");
@@ -65,13 +66,15 @@ namespace RoomLibrary
 
         public void ConstructHouse()
         {
+            if (_defaultRequirementsMet.Values.Any(value => !value)) throw new InsufficientDefaultRoomsException(_defaultRequirementsMet);
+
             while (!IsConstructed)
             {
                 PlaceAnyRoom();
             }
         }
 
-        public void PlaceAnyRoom()
+        protected void PlaceAnyRoom()
         {
             var freeSpace = _freeSpaces.Dequeue();
 
@@ -103,7 +106,7 @@ namespace RoomLibrary
                 _emptySpaces.Remove(freeSpace);
             }
 
-            if (IsConstructed && _requiredBlueprints.Count > 0) throw new Exception("Construction finished without placing all required rooms");
+            if (IsConstructed && _criticalBlueprints.Any(priorityBlueprint => priorityBlueprint.ThePriority > 0)) throw new CriticalRoomNotPlacedException();
         }
 
         protected void PlaceSpecificRoom(Placement roomPlacement)
@@ -132,20 +135,17 @@ namespace RoomLibrary
             }
         }
 
-        public void AddRoomBlueprint(Blueprint blueprint)
+        public void AddCriticalBlueprint(Blueprint blueprint, int max) => _criticalBlueprints.Add(new PriorityBlueprint<Blueprint>(blueprint, max));
+        public void AddImportantBlueprint(Blueprint blueprint, int max) => _prioritisedBlueprints.Add(new PriorityBlueprint<Blueprint>(blueprint, max));
+        public void AddStandardBlueprint(Blueprint blueprint) => _standardBlueprints.Add(blueprint);
+        public void AddDefaultBlueprint(Blueprint blueprint)
         {
-            _standardBlueprints.Add(blueprint);
-        }
-        public void AddRequiredBlueprint(Blueprint blueprint)
-        {
-            _requiredBlueprints.Enqueue(blueprint);
-        }
-        public void AddPriorityBlueprint(Blueprint blueprint, int max)
-        {
-            _prioritisedBlueprints.Add(new PriorityBlueprint<Blueprint>(blueprint, max));
+            CheckRoomForDefault(blueprint);
+
+            _defaultBlueprints.Add(blueprint);
         }
 
-        protected bool CanCross(Point point, Direction direction)
+        public bool CanCross(Point point, Direction direction)
         {
             switch (direction)
             {
