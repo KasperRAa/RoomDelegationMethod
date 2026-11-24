@@ -102,11 +102,11 @@ namespace RoomLibrary
             pointsLeft = validPoints.Count();
             foreach (var point in validPoints)
             {
-                //if (Random.Next(pointsLeft) != 0)
-                //{
-                //    pointsLeft--;
-                //    continue;
-                //}
+                if (Random.Next(pointsLeft) != 0)
+                {
+                    pointsLeft--;
+                    continue;
+                }
 
                 foreach (var blueprint in _defaultBlueprints)
                 {
