@@ -369,7 +369,7 @@ namespace Display
             const byte b = byte.MaxValue - a;
 
             ChamberBlueprint r0 = new(1, 1, Color.FromArgb(0, 0, 0), "Rock");
-            _house.AddStandardBlueprint(r0);
+            _house.AddDefaultBlueprint(r0);
 
             ChamberBlueprint r1 = new(1, 1, Color.FromArgb(a, a, a), "Blind");
             r1.SetWall(Direction.South, 0, true);

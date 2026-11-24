@@ -504,7 +504,7 @@ namespace RoomLibrary
 
         private void CheckRoomForDefault(Blueprint blueprint)
         {
-            if (_defaultRequirementsMet.Values.All(value => value)) return;
+            if (DefaultRequirementsMet) return;
 
             var space = blueprint.GetSize(Direction.North);
             if (space.Width * space.Height != 1) return;

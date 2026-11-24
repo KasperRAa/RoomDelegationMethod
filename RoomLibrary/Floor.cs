@@ -20,6 +20,8 @@ namespace RoomLibrary
         public bool IsConstructed { get => _placedRooms.Keys.Count == FloorSpace.Width * FloorSpace.Height; }
         public float ConstructionPercentage { get => IsConstructed ? 100f : 100f * _placedRooms.Keys.Count / (FloorSpace.Width * FloorSpace.Height); }
 
+        public bool DefaultRequirementsMet { get => _defaultRequirementsMet.Values.All(value => value); }
+
         protected Random Random = new();
         
         public Floor(int width, int height, Segmenter segmenter, IPlacementFactory<Blueprint, Placement> placementFactory)
@@ -66,7 +68,7 @@ namespace RoomLibrary
 
         public void ConstructHouse()
         {
-            if (_defaultRequirementsMet.Values.Any(value => !value)) throw new InsufficientDefaultRoomsException(_defaultRequirementsMet);
+            if (!DefaultRequirementsMet) throw new InsufficientDefaultRoomsException(_defaultRequirementsMet);
 
             while (!IsConstructed)
             {
