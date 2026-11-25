@@ -1,4 +1,5 @@
 ﻿using RoomLibrary.Enums;
+using RoomLibrary.Exceptions;
 using RoomLibrary.InternalOnly;
 using RoomLibrary.Segmenters;
 using System;
@@ -115,7 +116,7 @@ namespace RoomLibrary
                 if (legalPlacements.Count > 0) return legalPlacements;
             }
 
-            throw new Exception("No legal placements were found");
+            throw new NoLegalPlacementsException();
         }
         private void TryBlueprint(Rectangle freeSpace, Blueprint blueprint, List<Placement> legalPlacements)
         {
