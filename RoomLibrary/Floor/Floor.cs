@@ -1,6 +1,7 @@
 ﻿using RoomLibrary.Enums;
 using RoomLibrary.Exceptions;
 using RoomLibrary.InternalOnly;
+using RoomLibrary.Regulations;
 using RoomLibrary.Segmenters;
 using System;
 using System.Collections.Generic;
@@ -108,7 +109,7 @@ namespace RoomLibrary
                 _emptySpaces.Remove(freeSpace);
             }
 
-            if (IsConstructed && _criticalBlueprints.Any(priorityBlueprint => priorityBlueprint.ThePriority > 0)) throw new CriticalRoomNotPlacedException();
+            if (IsConstructed && _criticalBlueprints.Any(blueprint => blueprint.Count > 0)) throw new CriticalRoomNotPlacedException();
         }
 
         protected void PlaceSpecificRoom(Placement roomPlacement)
@@ -137,14 +138,14 @@ namespace RoomLibrary
             }
         }
 
-        public void AddCriticalBlueprint(Blueprint blueprint, int max) => _criticalBlueprints.Add(new PriorityBlueprint<Blueprint>(blueprint, max));
-        public void AddImportantBlueprint(Blueprint blueprint, int max) => _prioritisedBlueprints.Add(new PriorityBlueprint<Blueprint>(blueprint, max));
-        public void AddStandardBlueprint(Blueprint blueprint) => _standardBlueprints.Add(blueprint);
+        public void AddCriticalBlueprint(Blueprint blueprint, Regulation<Blueprint, Placement, Building> regulation, int max) => _criticalBlueprints.Add(new(blueprint, regulation, max));
+        public void AddImportantBlueprint(Blueprint blueprint, Regulation<Blueprint, Placement, Building> regulation, int max) => _prioritisedBlueprints.Add(new(blueprint, regulation, max));
+        public void AddStandardBlueprint(Blueprint blueprint, Regulation<Blueprint, Placement, Building> regulation) => _standardBlueprints.Add(new (blueprint, regulation));
         public void AddDefaultBlueprint(Blueprint blueprint)
         {
             CheckRoomForDefault(blueprint);
 
-            _defaultBlueprints.Add(blueprint);
+            _defaultBlueprints.Add(new RegulatedBlueprint<Blueprint, Placement, Building>(blueprint, new()));
         }
 
         public bool CanCross(Point point, Direction direction)

@@ -31,10 +31,10 @@ namespace RoomLibrary
         private Queue<Rectangle> _freeSpaces = new();
         private HashSet<Rectangle> _emptySpaces = new();
 
-        private List<PriorityBlueprint<Blueprint>> _criticalBlueprints = new();
-        private List<PriorityBlueprint<Blueprint>> _prioritisedBlueprints = new();
-        private List<Blueprint> _standardBlueprints = new();
-        private List<Blueprint> _defaultBlueprints = new();
+        private List<RegulatedBlueprint<Blueprint, Placement, Building>> _criticalBlueprints = new();
+        private List<RegulatedBlueprint<Blueprint, Placement, Building>> _prioritisedBlueprints = new();
+        private List<RegulatedBlueprint<Blueprint, Placement, Building>> _standardBlueprints = new();
+        private List<RegulatedBlueprint<Blueprint, Placement, Building>> _defaultBlueprints = new();
 
         private Dictionary<string, bool> _defaultRequirementsMet = new()
         {
@@ -56,32 +56,30 @@ namespace RoomLibrary
             List<Placement> legalPlacements = new();
 
             //Try to get a critical room
-            if (_criticalBlueprints.Any(priorityBlueprint => priorityBlueprint.ThePriority > 0))
+            if (_criticalBlueprints.Any(blueprint => blueprint.Count > 0))
             {
-                _criticalBlueprints.Sort();
-                foreach (var priorityBlueprint in _criticalBlueprints.Where(obj => obj.ThePriority > 0))
+                foreach (var blueprint in _criticalBlueprints.Where(obj => obj.Count > 0))
                 {
-                    TryBlueprint(freeSpace, priorityBlueprint.TheBlueprint, legalPlacements);
+                    TryBlueprint(freeSpace, blueprint, legalPlacements);
 
                     if (legalPlacements.Count > 0)
                     {
-                        priorityBlueprint.ThePriority--;
+                        blueprint.Count--;
                         return legalPlacements;
                     }
                 }
             }
 
             //Try to get an important room
-            if (_prioritisedBlueprints.Any(priorityBlueprint => priorityBlueprint.ThePriority > 0))
+            if (_prioritisedBlueprints.Any(priorityBlueprint => priorityBlueprint.Count > 0))
             {
-                _prioritisedBlueprints.Sort();
-                foreach (var priorityBlueprint in _prioritisedBlueprints.Where(obj => obj.ThePriority > 0))
+                foreach (var blueprint in _prioritisedBlueprints.Where(obj => obj.Count > 0))
                 {
-                    TryBlueprint(freeSpace, priorityBlueprint.TheBlueprint, legalPlacements);
+                    TryBlueprint(freeSpace, blueprint, legalPlacements);
 
                     if (legalPlacements.Count > 0)
                     {
-                        priorityBlueprint.ThePriority--;
+                        blueprint.Count--;
                         return legalPlacements;
                     }
                 }
@@ -118,7 +116,7 @@ namespace RoomLibrary
 
             throw new NoLegalPlacementsException();
         }
-        private void TryBlueprint(Rectangle freeSpace, Blueprint blueprint, List<Placement> legalPlacements)
+        private void TryBlueprint(Rectangle freeSpace, RegulatedBlueprint<Blueprint, Placement, Building> blueprint, List<Placement> legalPlacements)
         {
             foreach (var point in _freePoints)
             {
@@ -127,14 +125,15 @@ namespace RoomLibrary
                 TryBlueprintAtPoint(freeSpace, blueprint, legalPlacements, point);
             }
         }
-        private void TryBlueprintAtPoint(Rectangle freeSpace, Blueprint blueprint, List<Placement> legalPlacements, Point point)
+        private void TryBlueprintAtPoint(Rectangle freeSpace, RegulatedBlueprint<Blueprint, Placement, Building> blueprint, List<Placement> legalPlacements, Point point)
         {
             foreach (Direction rotation in Enum.GetValues(typeof(Direction)))
             {
-                Placement room = _factory.CreatePlacement(blueprint, point, rotation);
-                if (IsRoomPlacementLegal(freeSpace, room))
+                Placement placement = _factory.CreatePlacement(blueprint.RoomBlueprint, point, rotation);
+                if (IsRoomPlacementLegal(freeSpace, placement))
                 {
-                    legalPlacements.Add(room);
+                    blueprint.Regulation.Regulate(placement, (Building)this);
+                    legalPlacements.Add(placement);
                 }
             }
         }

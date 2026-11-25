@@ -15,8 +15,11 @@ namespace RoomLibrary
         public Rectangle RoomSpace { get; private set; }
         public Direction Rotation { get; private set; }
 
-        protected T Blueprint { get; set; }
+        protected T Blueprint { get; }
         public bool IsTraversable { get => Blueprint.IsTraversable; }
+
+        public bool IsLegal { get; set; }
+        public int Weight { get; set; }
 
         public RoomPlacement(T blueprint, Point location, Direction rotation)
         {
@@ -25,6 +28,9 @@ namespace RoomLibrary
             Rotation = rotation;
 
             RoomSpace = new Rectangle(location, blueprint.GetSize(rotation));
+
+            IsLegal = true;
+            Weight = 1;
         }
 
         public WallType GetWall(Direction direction, int segment)
