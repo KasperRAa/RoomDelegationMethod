@@ -136,6 +136,8 @@ namespace RoomLibrary
                     _freePoints.Remove(point);
                 }
             }
+
+            RoomAdded(roomPlacement);
         }
 
         public void AddCriticalBlueprint(Blueprint blueprint, Regulation<Blueprint, Placement, Building> regulation, int max) => _criticalBlueprints.Add(new(blueprint, regulation, max));
@@ -163,6 +165,11 @@ namespace RoomLibrary
                 default:
                     throw new Exception();
             }
+        }
+
+        protected virtual void RoomAdded(Placement placement)
+        {
+
         }
 
     }

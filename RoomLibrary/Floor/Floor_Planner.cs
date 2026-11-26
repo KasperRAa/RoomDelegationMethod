@@ -133,31 +133,29 @@ namespace RoomLibrary
                 if (IsRoomPlacementLegal(freeSpace, placement))
                 {
                     blueprint.Regulation.Regulate(placement, (Building)this);
-                    legalPlacements.Add(placement);
+                    if (placement.IsLegal) legalPlacements.Add(placement);
                 }
             }
         }
 
         private Placement GetRoomPlacement(List<Placement> legalPlacements)
         {
-            if (legalPlacements.Count == 0) throw new Exception("No legal placements\nConsider adding a standard room");
+            if (legalPlacements.Count == 0) throw new NoLegalPlacementsException();
 
-            int totalWeight = legalPlacements.Sum(getRoomWeight);
+            int totalWeight = legalPlacements.Sum(legalPlacement => legalPlacement.Weight);
 
             int weight = Random.Next(totalWeight);
 
             int i = 0;
             while (true)
             {
-                weight -= getRoomWeight(legalPlacements[i]);
+                weight -= legalPlacements[i].Weight;
 
                 if (weight < 0) break;
                 else i++;
             }
 
             return legalPlacements[i];
-
-            int getRoomWeight(Placement roomPlacement) => roomPlacement.RoomSpace.Size.Width * roomPlacement.RoomSpace.Size.Height * roomPlacement.RoomSpace.Size.Width * roomPlacement.RoomSpace.Size.Height;
         }
 
         private bool IsRoomPlacementLegal(Rectangle space, Placement roomPlacement)

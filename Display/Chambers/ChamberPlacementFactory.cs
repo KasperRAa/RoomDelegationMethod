@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Display
+namespace Display.Chambers
 {
     internal class ChamberPlacementFactory : IPlacementFactory<ChamberBlueprint, ChamberPlacement>
     {

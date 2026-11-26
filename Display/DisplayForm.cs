@@ -1,4 +1,6 @@
-﻿using Microsoft.VisualBasic;
+﻿using Display.Chambers;
+using Display.Regulations;
+using Microsoft.VisualBasic;
 using RoomLibrary.Enums;
 using RoomLibrary.Segmenters;
 using System;
@@ -437,14 +439,15 @@ namespace Display
             _house.AddCriticalBlueprint(start, new(), 1);
             ChamberBlueprint end = new(1, 1, Color.Black, "End");
             end.SetWall(Direction.South, 0, true);
-            _house.AddCriticalBlueprint(end, new(), 1);
+            _house.AddCriticalBlueprint(end, new EndRegulation(2), 1);
 
-            int teleporterCount = (int)MathF.Ceiling(MathF.Sqrt(priority));
+            int teleporterCount = (int)MathF.Ceiling(MathF.Sqrt(priority)) * 2;
+            PortalRegulation portalRegulation = new(4, 5);
             for (int i = 0; i < teleporterCount; i++)
             {
                 ChamberBlueprint teleporter = new(1, 1, Color.White, "Portal " + i);
                 teleporter.SetWall(Direction.South, 0, true);
-                _house.AddCriticalBlueprint(teleporter, new(), 1);
+                _house.AddCriticalBlueprint(teleporter, portalRegulation, 1);
             }
         }
     }

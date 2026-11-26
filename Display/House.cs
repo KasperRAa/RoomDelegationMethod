@@ -1,4 +1,5 @@
-﻿using RoomLibrary;
+﻿using Display.Chambers;
+using RoomLibrary;
 using RoomLibrary.Enums;
 using RoomLibrary.Segmenters;
 using System;
@@ -11,10 +12,13 @@ namespace Display
 {
     internal class House : Floor<ChamberBlueprint, ChamberPlacement, House>
     {
+        protected ChamberPlacement? StartPlacement;
+        protected ChamberPlacement? EndPlacement;
+        protected List<ChamberPlacement> Portals = new();
+
         public House(int width, int height, Segmenter segmenter) : base(width, height, segmenter, new ChamberPlacementFactory()) { }
 
 
-        public new void PlaceAnyRoom() => base.PlaceAnyRoom();
         public List<Point> GetPath(Point start, Point end)
         {
             if (!IsConstructed) throw new Exception("Cannot path through a house under contruction");
@@ -73,5 +77,26 @@ namespace Display
                 edges.Enqueue(point);
             }
         }
+
+        public new void PlaceAnyRoom() => base.PlaceAnyRoom();
+
+        protected override void RoomAdded(ChamberPlacement placement)
+        {
+            switch (placement.Text.Split('\n').First().Split(' ').First())
+            {
+                case "Start":
+                    StartPlacement = placement;
+                    break;
+                case "End":
+                    EndPlacement = placement;
+                    break;
+                case "Portal":
+                    Portals.Add(placement);
+                    break;
+            }
+        }
+        public ChamberPlacement GetStart() => StartPlacement ?? throw new Exception("Start hasn't been placed");
+        public ChamberPlacement GetEnd() => EndPlacement ?? throw new Exception("End hasn't been placed");
+        public List<ChamberPlacement> GetPortals() => Portals;
     }
 }
