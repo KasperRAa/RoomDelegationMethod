@@ -8,8 +8,14 @@ using System.Threading.Tasks;
 
 namespace RoomLibrary
 {
+    /// <summary>
+    /// The Blueprint of a room
+    /// </summary>
     public class RoomBlueprint
     {
+        /// <summary>
+        /// Whether or not the room can be traversed
+        /// </summary>
         public bool IsTraversable { get; private set; }
 
         private Size _size { get; }
@@ -21,6 +27,11 @@ namespace RoomLibrary
 
         private int _doorCount;
 
+        /// <summary>
+        /// A constructor, which sets the dimensions of the room
+        /// </summary>
+        /// <param name="width">The width of the room</param>
+        /// <param name="height">The height of the room</param>
         public RoomBlueprint(int width, int height)
         {
             _size = new Size(width, height);
@@ -42,11 +53,22 @@ namespace RoomLibrary
             }
         }
 
+        /// <summary>
+        /// Get the size of the Blueprint, when rotated
+        /// </summary>
+        /// <param name="rotation">The rotation</param>
+        /// <returns>The size</returns>
         public Size GetSize(Direction rotation)
         {
             if (rotation == Direction.North || rotation == Direction.South) return _size;
             else return new Size(_size.Height, _size.Width);
         }
+        /// <summary>
+        /// Set a segment at a side to be either a door or a wall
+        /// </summary>
+        /// <param name="direction">The side the segment is on</param>
+        /// <param name="segment">The segment being set</param>
+        /// <param name="isDoor">Is it a door</param>
         public void SetWall(Direction direction, int segment, bool isDoor)
         {
             WallType type = isDoor ? WallType.Door : WallType.Wall;
@@ -76,6 +98,12 @@ namespace RoomLibrary
             side[segment] = type;
         }
 
+        /// <summary>
+        /// Get segment 'i' from the North at the given rotation
+        /// </summary>
+        /// <param name="rotation">The rotation from which the North is being accessed</param>
+        /// <param name="segment">The segment being retreived</param>
+        /// <returns>The WallType at the segment and rotation</returns>
         public WallType GetWall_North(Direction rotation, int segment)
         {
             switch (rotation)
@@ -92,6 +120,12 @@ namespace RoomLibrary
                     throw new Exception();
             }
         }
+        /// <summary>
+        /// Get segment 'i' from the East at the given rotation
+        /// </summary>
+        /// <param name="rotation">The rotation from which the East is being accessed</param>
+        /// <param name="segment">The segment being retreived</param>
+        /// <returns>The WallType at the segment and rotation</returns>
         public WallType GetWall_East(Direction rotation, int segment)
         {
             switch (rotation)
@@ -108,6 +142,12 @@ namespace RoomLibrary
                     throw new Exception();
             }
         }
+        /// <summary>
+        /// Get segment 'i' from the South at the given rotation
+        /// </summary>
+        /// <param name="rotation">The rotation from which the South is being accessed</param>
+        /// <param name="segment">The segment being retreived</param>
+        /// <returns>The WallType at the segment and rotation</returns>
         public WallType GetWall_South(Direction rotation, int segment)
         {
             switch (rotation)
@@ -124,6 +164,12 @@ namespace RoomLibrary
                     throw new Exception();
             }
         }
+        /// <summary>
+        /// Get segment 'i' from the West at the given rotation
+        /// </summary>
+        /// <param name="rotation">The rotation from which the West is being accessed</param>
+        /// <param name="segment">The segment being retreived</param>
+        /// <returns>The WallType at the segment and rotation</returns>
         public WallType GetWall_West(Direction rotation, int segment)
         {
             switch (rotation)
