@@ -1,6 +1,7 @@
 ﻿using Display.Chambers;
 using Display.Regulations;
 using Microsoft.VisualBasic;
+using RoomLibrary;
 using RoomLibrary.Enums;
 using RoomLibrary.Segmenters;
 using System;
@@ -151,7 +152,8 @@ namespace Display
 
         private void NewHouse()
         {
-            _house = new House(RoomColumns, RoomRows, _selectedSegmenter);
+            Settings settings = new Settings();
+            _house = new House(RoomColumns, RoomRows, _selectedSegmenter, settings);
             FillLegalRooms();
         }
 
@@ -385,7 +387,7 @@ namespace Display
             //ChamberBlueprint longHall = new(1, 3, Color.FromArgb(a, a, b), "Hallll");
             //longHall.SetWall(Direction.South, 0, true);
             //longHall.SetWall(Direction.North, 0, true);
-            //_house.AddRoomBlueprint(longHall);
+            //_house.AddStandardBlueprint(longHall, new());
 
             ChamberBlueprint r3 = new(1, 1, Color.FromArgb(a, b, a), "Joint");
             r3.SetWall(Direction.South, 0, true);

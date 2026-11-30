@@ -51,6 +51,8 @@ namespace RoomLibrary
 
         private IPlacementFactory<Blueprint, Placement> _factory;
 
+        private Settings _settings;
+
         private List<Placement> GetLegalRoomPlacements(Rectangle freeSpace)
         {
             List<Placement> legalPlacements = new();
@@ -90,6 +92,12 @@ namespace RoomLibrary
             int pointsLeft = validPoints.Count();
             foreach (var point in validPoints)
             {
+                if (!_settings.TryAllPossiblePlacementsForStandardBlueprints && Random.Next(pointsLeft) != 0)
+                {
+                    pointsLeft--;
+                    continue;
+                }
+
                 foreach (var blueprint in _standardBlueprints)
                 {
                     TryBlueprintAtPoint(freeSpace, blueprint, legalPlacements, point);
@@ -132,7 +140,7 @@ namespace RoomLibrary
                 Placement placement = _factory.CreatePlacement(blueprint.RoomBlueprint, point, rotation);
                 if (IsRoomPlacementLegal(freeSpace, placement))
                 {
-                    blueprint.Regulation.Regulate(placement, (Building)this);
+                    blueprint.Regulation.Regulate(placement, (Building)this, _settings);
                     if (placement.IsLegal) legalPlacements.Add(placement);
                 }
             }

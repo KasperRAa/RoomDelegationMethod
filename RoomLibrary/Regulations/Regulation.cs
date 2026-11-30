@@ -17,7 +17,7 @@ namespace RoomLibrary.Regulations
         public void AddRule(Rule<Blueprint, Placement, Building> rule) => _rules.Add(rule);
         public void AddScale(Scale<Blueprint, Placement, Building> scale) => _scales.Add(scale);
 
-        public void Regulate(Placement placement, Building building)
+        public void Regulate(Placement placement, Building building, Settings settings)
         {
             foreach (var rule in _rules)
             {
@@ -29,7 +29,17 @@ namespace RoomLibrary.Regulations
             {
                 placement.Weight += scale.CheckWeight(placement, building);
             }
-            if (placement.Weight < 1) placement.IsLegal = false;
+            if (placement.Weight < 1)
+            {
+                if (settings.WeightsLessThan1AreLegal)
+                {
+                    placement.Weight = 1;
+                }
+                else
+                {
+                    placement.IsLegal = false;
+                }
+            }
         }
     }
 }

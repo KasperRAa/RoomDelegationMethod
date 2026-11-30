@@ -16,7 +16,7 @@ namespace Display
         protected ChamberPlacement? EndPlacement;
         protected List<ChamberPlacement> Portals = new();
 
-        public House(int width, int height, Segmenter segmenter) : base(width, height, segmenter, new ChamberPlacementFactory()) { }
+        public House(int width, int height, Segmenter segmenter, Settings? settings = null) : base(width, height, segmenter, new ChamberPlacementFactory(), settings) { }
 
 
         public List<Point> GetPath(Point start, Point end)

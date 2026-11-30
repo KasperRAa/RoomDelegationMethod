@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
+using System.Runtime;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -25,11 +26,13 @@ namespace RoomLibrary
 
         protected Random Random = new();
         
-        public Floor(int width, int height, Segmenter segmenter, IPlacementFactory<Blueprint, Placement> placementFactory)
+        public Floor(int width, int height, Segmenter segmenter, IPlacementFactory<Blueprint, Placement> placementFactory, Settings? settings = null)
         {
             if (typeof(Building) != this.GetType()) throw new ArgumentException($"The Type of \"Building\" must match the class ({this.GetType().Name})");
+            if (width < 1 || height < 1) throw new ArgumentException($"Both width ({width}) and height ({height}) must be greater than 0");
+            _settings = settings ?? new Settings();
 
-            _segmenter = segmenter;
+                _segmenter = segmenter;
             _factory = placementFactory;
 
             _verticalWalls = new WallType[width + 1, height];
